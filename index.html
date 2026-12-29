@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QRForge | Branded QR Code & vCard Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0/lib/qr-code-styling.js"></script>
+    <style>
+        :root {
+            --bg-main: #2B2D31;
+            --bg-card: #232529;
+            --bg-input: #1E2024;
+            --border-subtle: #383A40;
+            --text-silver: #D9DADC;
+            --text-muted: #94969C;
+            --accent-yellow: #FFC93C;
+            --accent-yellow-hover: #FFD566;
+        }
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-silver);
+        }
+        .checkerboard {
+            background-image:
+                linear-gradient(45deg, #2B2D31 25%, transparent 25%),
+                linear-gradient(-45deg, #2B2D31 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #2B2D31 75%),
+                linear-gradient(-45deg, transparent 75%, #2B2D31 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+            background-color: #1E2024;
+        }
+        input[type="range"],
+        input[type="checkbox"] {
+            accent-color: #FFC93C;
+        }
+        input[type="color"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: 1px solid #383A40;
+            border-radius: 6px;
+        }
+        #qr-mount canvas,
+        #qr-mount svg {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-[#FFC93C] selection:text-[#2B2D31]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#383A40] pb-6 mb-6">
+            <div>
+                <div class="inline-flex items-center gap-2 bg-[#232529] border border-[#383A40] rounded-full px-3 py-1 mb-3">
+                    <span class="bg-[#D9DADC] text-[#2B2D31] text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full">STATIC</span>
+                    <span class="text-xs text-[#D9DADC]">Never expires &middot; Zero watermarks &middot; 100% browser-based</span>
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+                    QR<span class="bg-[#FFC93C] text-[#2B2D31] px-2 py-0.5 rounded-md ml-0.5">Forge</span>
+                </h1>
+                <p class="text-[#94969C] mt-2 text-sm sm:text-base">
+                    Generate branded QR codes for links, WhatsApp, Wi-Fi, and vCards with custom styles, logos, and print-ready SVG/PNG exports.
+                </p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-mono">
+                <span class="bg-[#232529] border border-[#383A40] text-[#D9DADC] px-3 py-1.5 rounded-md">Zero Server Uploads</span>
+                <span id="status-badge" class="bg-[#232529] border border-[#383A40] px-3 py-1.5 rounded-md text-[#FFC93C] font-semibold">Live</span>
+            </div>
+        </header>
+
+        <!-- Main Split Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Left Column: Content & Design Controls -->
+            <div class="lg:col-span-7 space-y-6">
+                <!-- 1. Payload Type Tabs & Form -->
+                <section class="bg-[#232529] border border-[#383A40] rounded-xl p-5">
+                    <div class="flex flex-wrap gap-2 border-b border-[#383A40] pb-4 mb-5">
+                        <button type="button" data-tab="url" class="tab-btn px-3.5 py-2 rounded-lg bg-[#FFC93C] text-[#2B2D31] text-xs font-bold transition-colors">URL / Link</button>
+                        <button type="button" data-tab="whatsapp" class="tab-btn px-3.5 py-2 rounded-lg bg-[#1E2024] hover:bg-[#383A40] border border-[#383A40] text-[#D9DADC] text-xs font-semibold transition-colors">WhatsApp</button>
+                        <button type="button" data-tab="vcard" class="tab-btn px-3.5 py-2 rounded-lg bg-[#1E2024] hover:bg-[#383A40] border border-[#383A40] text-[#D9DADC] text-xs font-semibold transition-colors">vCard</button>
+                        <button type="button" data-tab="wifi" class="tab-btn px-3.5 py-2 rounded-lg bg-[#1E2024] hover:bg-[#383A40] border border-[#383A40] text-[#D9DADC] text-xs font-semibold transition-colors">Wi-Fi</button>
+                        <button type="button" data-tab="text" class="tab-btn px-3.5 py-2 rounded-lg bg-[#1E2024] hover:bg-[#383A40] border border-[#383A40] text-[#D9DADC] text-xs font-semibold transition-colors">Plain Text</button>
+                    </div>
+
+                    <!-- Tab: URL -->
+                    <div id="panel-url" class="tab-panel space-y-3">
+                        <label for="in-url" class="block text-xs font-semibold uppercase tracking-wider text-[#D9DADC]">Website or Target URL</label>
+                        <input id="in-url" type="url" value="https://heyabir.bro.bd" placeholder="https://example.com" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-[#94969C] focus:outline-none focus:border-[#FFC93C]" />
+                        <p class="text-xs text-[#94969C]">Direct static link—never routed through a third-party tracker.</p>
+                    </div>
+
+                    <!-- Tab: WhatsApp -->
+                    <div id="panel-whatsapp" class="tab-panel hidden space-y-4">
+                        <div>
+                            <label for="in-wa-phone" class="block text-xs font-semibold uppercase tracking-wider text-[#D9DADC] mb-1.5">WhatsApp Number (with country code)</label>
+                            <input id="in-wa-phone" type="tel" placeholder="+8801700000000" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-[#94969C] focus:outline-none focus:border-[#FFC93C]" />
+                        </div>
+                        <div>
+                            <label for="in-wa-msg" class="block text-xs font-semibold uppercase tracking-wider text-[#D9DADC] mb-1.5">Pre-filled Message (Optional)</label>
+                            <textarea id="in-wa-msg" rows="2" placeholder="Hello, I would like to place an order..." class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-[#94969C] focus:outline-none focus:border-[#FFC93C]"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Tab: vCard -->
+                    <div id="panel-vcard" class="tab-panel hidden grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="in-vc-first" class="block text-xs font-semibold uppercase tracking-wider text-[#D9DADC] mb-1">First Name</label>
+                            <input id="in-vc-first" type="text" placeholder="Abir" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3 py-2 text-sm text-white placeholder-[#94969C] focus:outline-none focus:border-[#FFC93C]" />
+                        </div>
+                        <div>
+                            <label for="in-vc-last" class="block text-xs font-semibold uppercase tracking-wider text-[#D9DADC] mb-1">Last Name</label>
+                            <input id="in-vc-last" type="text" placeholder="Sourav" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3 py-2 text-sm text-white placeholder-[#94969C] focus:outline-none focus:border-[#FFC93C]" />
+                        </div>
+                        <div>
+                            <label for="in-vc-org" class="block text-xs font-semibold uppercase tracking-wider text-[#D9DADC] mb-1">Company / Brand</label>
+                            <input id="in-vc-org" type="text" placeholder="Studio / Brand Name" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3 py-2 text-sm text-white placeholder-[#94969C] focus:outline-none focus:border-[#FFC93C]" />
+                        </div>
+                        <div>
+                            <label for="in-vc-title" class="block text-xs font-semibold uppercase tracking-wider text-[#D9DADC] mb-1">Role / Title</label>
+                            <input id="in-vc-title" type="text" placeholder="Founder & Developer" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3 py-2 text-sm text-white placeholder-[#94969C] focus:outline-none focus:border-[#FFC93C]" />
+                        </div>
+                        <div>
+                            <label for="in-vc-phone" class="block text-xs font-semibold uppercase tracking-wider text-[#D9DADC] mb-1">Phone</label>
+                            <input id="in-vc-phone" type="tel" placeholder="+8801700000000" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3 py-2 text-sm text-white placeholder-[#94969C] focus:outline-none focus:border-[#FFC93C]" />
+                        </div>
+                        <div>
+                            <label for="in-vc-email" class="block text-xs font-semibold uppercase tracking-wider text-[#D9DADC] mb-1">Email</label>
+                            <input id="in-vc-email" type="email" placeholder="hello@example.com" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3 py-2 text-sm text-white placeholder-[#94969C] focus:outline-none focus:border-[#FFC93C]" />
+                        </div>
+                        <div>
+                            <label for="in-vc-url" class="block text-xs font-semibold uppercase tracking-wider text-[#D9DADC] mb-1">Website</label>
+                            <input id="in-vc-url" type="url" placeholder="https://heyabir.bro.bd" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3 py-2 text-sm text-white placeholder-[#94969C] focus:outline-none focus:border-[#FFC93C]" />
+                        </div>
+                        <div>
+                            <label for="in-vc-addr" class="block text-xs font-semibold uppercase tracking-wider text-[#D9DADC] mb-1">City / Address</label>
+                            <input id="in-vc-addr" type="text" placeholder="Dhaka, Bangladesh" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3 py-2 text-sm text-white placeholder-[#94969C] focus:outline-none focus:border-[#FFC93C]" />
+                        </div>
+                    </div>
+
+                    <!-- Tab: Wi-Fi -->
+                    <div id="panel-wifi" class="tab-panel hidden grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="in-wifi-ssid" class="block text-xs font-semibold uppercase tracking-wider text-[#D9DADC] mb-1">Network Name (SSID)</label>
+                            <input id="in-wifi-ssid" type="text" placeholder="Studio_WiFi_5G" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3 py-2 text-sm text-white placeholder-[#94969C] focus:outline-none focus:border-[#FFC93C]" />
+                        </div>
+                        <div>
+                            <label for="in-wifi-pass" class="block text-xs font-semibold uppercase tracking-wider text-[#D9DADC] mb-1">Password</label>
+                            <input id="in-wifi-pass" type="text" placeholder="NetworkPassword123" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3 py-2 text-sm text-white placeholder-[#94969C] focus:outline-none focus:border-[#FFC93C]" />
+                        </div>
+                        <div>
+                            <label for="in-wifi-enc" class="block text-xs font-semibold uppercase tracking-wider text-[#D9DADC] mb-1">Encryption</label>
+                            <select id="in-wifi-enc" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#FFC93C]">
+                                <option value="WPA" selected>WPA / WPA2 / WPA3</option>
+                                <option value="WEP">WEP</option>
+                                <option value="nopass">Open (No Password)</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end">
+                            <label class="flex items-center gap-2.5 cursor-pointer bg-[#1E2024] border border-[#383A40] rounded-lg px-3 py-2 w-full">
+                                <input id="in-wifi-hidden" type="checkbox" />
+                                <span class="text-xs text-[#D9DADC]">Hidden Network</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Tab: Plain Text -->
+                    <div id="panel-text" class="tab-panel hidden space-y-2">
+                        <label for="in-text" class="block text-xs font-semibold uppercase tracking-wider text-[#D9DADC]">Text Content</label>
+                        <textarea id="in-text" rows="3" placeholder="Enter any text, coupon code, or note..." class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-[#94969C] focus:outline-none focus:border-[#FFC93C]"></textarea>
+                    </div>
+                </section>
+
+                <!-- 2. Brand Styling & Colors -->
+                <section class="bg-[#232529] border border-[#383A40] rounded-xl p-5 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-white">Pattern &amp; Brand Colors</h2>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" data-preset="classic" class="preset-btn px-2.5 py-1 rounded bg-[#1E2024] hover:bg-[#383A40] border border-[#383A40] text-[11px] font-medium text-[#D9DADC]">Classic</button>
+                            <button type="button" data-preset="charcoal" class="preset-btn px-2.5 py-1 rounded bg-[#1E2024] hover:bg-[#383A40] border border-[#383A40] text-[11px] font-medium text-[#FFC93C]">Charcoal Gold</button>
+                            <button type="button" data-preset="ocean" class="preset-btn px-2.5 py-1 rounded bg-[#1E2024] hover:bg-[#383A40] border border-[#383A40] text-[11px] font-medium text-[#D9DADC]">Ocean</button>
+                            <button type="button" data-preset="emerald" class="preset-btn px-2.5 py-1 rounded bg-[#1E2024] hover:bg-[#383A40] border border-[#383A40] text-[11px] font-medium text-[#D9DADC]">Emerald</button>
+                            <button type="button" data-preset="crimson" class="preset-btn px-2.5 py-1 rounded bg-[#1E2024] hover:bg-[#383A40] border border-[#383A40] text-[11px] font-medium text-[#D9DADC]">Crimson</button>
+                        </div>
+                    </div>
+
+                    <!-- Shapes -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        <div>
+                            <label for="opt-dot-type" class="block text-xs font-semibold uppercase tracking-wider text-[#94969C] mb-1.5">Dot Pattern</label>
+                            <select id="opt-dot-type" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#FFC93C]">
+                                <option value="rounded" selected>Rounded</option>
+                                <option value="dots">Circular Dots</option>
+                                <option value="classy">Classy</option>
+                                <option value="classy-rounded">Classy Rounded</option>
+                                <option value="extra-rounded">Extra Rounded</option>
+                                <option value="square">Sharp Square</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="opt-corner-sq" class="block text-xs font-semibold uppercase tracking-wider text-[#94969C] mb-1.5">Corner Frame</label>
+                            <select id="opt-corner-sq" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#FFC93C]">
+                                <option value="extra-rounded" selected>Extra Rounded</option>
+                                <option value="square">Square</option>
+                                <option value="dot">Circle</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="opt-corner-dot" class="block text-xs font-semibold uppercase tracking-wider text-[#94969C] mb-1.5">Corner Center</label>
+                            <select id="opt-corner-dot" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#FFC93C]">
+                                <option value="dot" selected>Dot</option>
+                                <option value="square">Square</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Colors -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                        <div class="bg-[#1E2024] border border-[#383A40] rounded-lg p-2.5">
+                            <label for="opt-fg" class="block text-[11px] font-semibold uppercase text-[#94969C] mb-1.5">Dots Color</label>
+                            <div class="flex items-center gap-2">
+                                <input id="opt-fg" type="color" value="#111827" class="w-8 h-7" />
+                                <span id="lbl-fg" class="text-xs font-mono text-white">#111827</span>
+                            </div>
+                        </div>
+                        <div class="bg-[#1E2024] border border-[#383A40] rounded-lg p-2.5">
+                            <label for="opt-corner-color" class="block text-[11px] font-semibold uppercase text-[#94969C] mb-1.5">Corners</label>
+                            <div class="flex items-center gap-2">
+                                <input id="opt-corner-color" type="color" value="#111827" class="w-8 h-7" />
+                                <span id="lbl-corner" class="text-xs font-mono text-white">#111827</span>
+                            </div>
+                        </div>
+                        <div class="bg-[#1E2024] border border-[#383A40] rounded-lg p-2.5">
+                            <label for="opt-bg" class="block text-[11px] font-semibold uppercase text-[#94969C] mb-1.5">Background</label>
+                            <div class="flex items-center gap-2">
+                                <input id="opt-bg" type="color" value="#FFFFFF" class="w-8 h-7" />
+                                <span id="lbl-bg" class="text-xs font-mono text-white">#FFFFFF</span>
+                            </div>
+                        </div>
+                        <div class="bg-[#1E2024] border border-[#383A40] rounded-lg p-2.5 flex flex-col justify-between">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input id="opt-use-grad" type="checkbox" />
+                                <span class="text-[11px] font-semibold uppercase text-[#D9DADC]">Gradient</span>
+                            </label>
+                            <div class="flex items-center gap-2 mt-1">
+                                <input id="opt-fg2" type="color" value="#2563EB" class="w-7 h-6" />
+                                <span id="lbl-fg2" class="text-[11px] font-mono text-[#94969C]">#2563EB</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
+                        <label class="flex items-center gap-2 cursor-pointer text-xs text-[#D9DADC]">
+                            <input id="opt-transparent" type="checkbox" />
+                            <span>Transparent Background (PNG/SVG)</span>
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <label for="opt-ecl" class="text-xs font-semibold uppercase text-[#94969C]">Error Correction:</label>
+                            <select id="opt-ecl" class="bg-[#1E2024] border border-[#383A40] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#FFC93C]">
+                                <option value="L">Low (7%)</option>
+                                <option value="M">Medium (15%)</option>
+                                <option value="Q" selected>Quartile (25%)</option>
+                                <option value="H">High (30% - Logo)</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. Center Logo Upload -->
+                <section class="bg-[#232529] border border-[#383A40] rounded-xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-white">Center Brand Logo (Optional)</h2>
+                        <button id="btn-remove-logo" type="button" class="hidden text-xs font-mono text-[#FFC93C] hover:underline">Remove Logo</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                        <div class="sm:col-span-5">
+                            <input id="in-logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="hidden" />
+                            <button id="btn-upload-logo" type="button" class="w-full px-4 py-2.5 rounded-lg bg-[#1E2024] hover:bg-[#383A40] border border-dashed border-[#383A40] hover:border-[#FFC93C] text-xs font-semibold text-[#D9DADC] transition-colors">
+                                Upload Logo (PNG / SVG)
+                            </button>
+                        </div>
+                        <div class="sm:col-span-4">
+                            <div class="flex justify-between text-[11px] font-mono text-[#94969C] mb-1">
+                                <span>Logo Size</span>
+                                <span id="lbl-logo-size" class="text-[#FFC93C]">34%</span>
+                            </div>
+                            <input id="opt-logo-size" type="range" min="18" max="45" value="34" class="w-full cursor-pointer" />
+                        </div>
+                        <div class="sm:col-span-3">
+                            <div class="flex justify-between text-[11px] font-mono text-[#94969C] mb-1">
+                                <span>Padding</span>
+                                <span id="lbl-logo-margin" class="text-[#FFC93C]">6px</span>
+                            </div>
+                            <input id="opt-logo-margin" type="range" min="0" max="18" value="6" class="w-full cursor-pointer" />
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column: Sticky Live Preview & Export -->
+            <aside class="lg:col-span-5 lg:sticky lg:top-6 space-y-4">
+                <section class="bg-[#232529] border border-[#383A40] rounded-xl p-6 flex flex-col items-center">
+                    <div class="w-full flex items-center justify-between mb-4">
+                        <span class="text-xs font-bold uppercase tracking-wider text-white">Live Preview</span>
+                        <span id="contrast-badge" class="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded bg-[#FFC93C]/15 text-[#FFC93C]">High Contrast</span>
+                    </div>
+
+                    <div id="preview-frame" class="p-4 rounded-xl border border-[#383A40] bg-[#1E2024] flex items-center justify-center w-full max-w-[332px] aspect-square">
+                        <div id="qr-mount"></div>
+                    </div>
+
+                    <!-- Export Options -->
+                    <div class="w-full mt-5 pt-5 border-t border-[#383A40] space-y-3.5">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="opt-size" class="block text-[11px] font-semibold uppercase text-[#94969C] mb-1">Export Resolution</label>
+                                <select id="opt-size" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-[#FFC93C]">
+                                    <option value="512">512 x 512 (Web)</option>
+                                    <option value="1024" selected>1024 x 1024 (Print)</option>
+                                    <option value="2048">2048 x 2048 (Ultra HD)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="opt-filename" class="block text-[11px] font-semibold uppercase text-[#94969C] mb-1">File Name</label>
+                                <input id="opt-filename" type="text" value="qrforge-code" class="w-full bg-[#1E2024] border border-[#383A40] rounded-lg px-2.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-[#FFC93C]" />
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button id="btn-dl-png" type="button" class="px-4 py-2.5 rounded-lg bg-[#FFC93C] hover:bg-[#FFD566] text-[#2B2D31] text-xs font-extrabold uppercase tracking-wider transition-colors">
+                                Download PNG
+                            </button>
+                            <button id="btn-dl-svg" type="button" class="px-4 py-2.5 rounded-lg bg-[#2B2D31] hover:bg-[#383A40] border border-[#383A40] text-white text-xs font-bold uppercase tracking-wider transition-colors">
+                                Download SVG
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button id="btn-dl-webp" type="button" class="px-3 py-2 rounded-lg bg-[#1E2024] hover:bg-[#383A40] border border-[#383A40] text-[#D9DADC] text-xs font-semibold transition-colors">
+                                Download WebP
+                            </button>
+                            <button id="btn-copy-png" type="button" class="px-3 py-2 rounded-lg bg-[#1E2024] hover:bg-[#383A40] border border-[#383A40] text-[#D9DADC] text-xs font-semibold transition-colors">
+                                Copy PNG
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Raw Payload Preview -->
+                <section class="bg-[#232529] border border-[#383A40] rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-[#94969C]">Encoded Static Payload</span>
+                        <span id="payload-len" class="text-[11px] font-mono text-[#94969C]">0 chars</span>
+                    </div>
+                    <pre id="payload-preview" class="text-[11px] font-mono text-[#D9DADC] bg-[#1E2024] border border-[#383A40] rounded-lg p-2.5 overflow-x-auto max-h-24 whitespace-pre-wrap break-all"></pre>
+                </section>
+            </aside>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            activeTab: 'url',
+            logoDataUrl: '',
+            qrInstance: null,
+            debounceTimer: null
+        };
+
+        const PRESETS = {
+            classic:  { fg: '#111827', fg2: '#111827', corner: '#111827', bg: '#FFFFFF', grad: false },
+            charcoal: { fg: '#FFC93C', fg2: '#FFD566', corner: '#FFC93C', bg: '#232529', grad: false },
+            ocean:    { fg: '#0F172A', fg2: '#2563EB', corner: '#1D4ED8', bg: '#FFFFFF', grad: true },
+            emerald:  { fg: '#064E3B', fg2: '#059669', corner: '#047857', bg: '#FFFFFF', grad: true },
+            crimson:  { fg: '#7F1D1D', fg2: '#DC2626', corner: '#B91C1C', bg: '#FFFFFF', grad: true }
+        };
+
+        const els = {
+            tabBtns: document.querySelectorAll('.tab-btn'),
+            tabPanels: document.querySelectorAll('.tab-panel'),
+            presetBtns: document.querySelectorAll('.preset-btn'),
+
+            // Payload inputs
+            inUrl: document.getElementById('in-url'),
+            inWaPhone: document.getElementById('in-wa-phone'),
+            inWaMsg: document.getElementById('in-wa-msg'),
+            inVcFirst: document.getElementById('in-vc-first'),
+            inVcLast: document.getElementById('in-vc-last'),
+            inVcOrg: document.getElementById('in-vc-org'),
+            inVcTitle: document.getElementById('in-vc-title'),
+            inVcPhone: document.getElementById('in-vc-phone'),
+            inVcEmail: document.getElementById('in-vc-email'),
+            inVcUrl: document.getElementById('in-vc-url'),
+            inVcAddr: document.getElementById('in-vc-addr'),
+            inWifiSsid: document.getElementById('in-wifi-ssid'),
+            inWifiPass: document.getElementById('in-wifi-pass'),
+            inWifiEnc: document.getElementById('in-wifi-enc'),
+            inWifiHidden: document.getElementById('in-wifi-hidden'),
+            inText: document.getElementById('in-text'),
+
+            // Style inputs
+            optDotType: document.getElementById('opt-dot-type'),
+            optCornerSq: document.getElementById('opt-corner-sq'),
+            optCornerDot: document.getElementById('opt-corner-dot'),
+            optFg: document.getElementById('opt-fg'),
+            optFg2: document.getElementById('opt-fg2'),
+            optCornerColor: document.getElementById('opt-corner-color'),
+            optBg: document.getElementById('opt-bg'),
+            optUseGrad: document.getElementById('opt-use-grad'),
+            optTransparent: document.getElementById('opt-transparent'),
+            optEcl: document.getElementById('opt-ecl'),
+            lblFg: document.getElementById('lbl-fg'),
+            lblFg2: document.getElementById('lbl-fg2'),
+            lblCorner: document.getElementById('lbl-corner'),
+            lblBg: document.getElementById('lbl-bg'),
+
+            // Logo inputs
+            inLogo: document.getElementById('in-logo'),
+            btnUploadLogo: document.getElementById('btn-upload-logo'),
+            btnRemoveLogo: document.getElementById('btn-remove-logo'),
+            optLogoSize: document.getElementById('opt-logo-size'),
+            optLogoMargin: document.getElementById('opt-logo-margin'),
+            lblLogoSize: document.getElementById('lbl-logo-size'),
+            lblLogoMargin: document.getElementById('lbl-logo-margin'),
+
+            // Preview & Export
+            previewFrame: document.getElementById('preview-frame'),
+            qrMount: document.getElementById('qr-mount'),
+            contrastBadge: document.getElementById('contrast-badge'),
+            payloadPreview: document.getElementById('payload-preview'),
+            payloadLen: document.getElementById('payload-len'),
+            optSize: document.getElementById('opt-size'),
+            optFilename: document.getElementById('opt-filename'),
+            btnDlPng: document.getElementById('btn-dl-png'),
+            btnDlSvg: document.getElementById('btn-dl-svg'),
+            btnDlWebp: document.getElementById('btn-dl-webp'),
+            btnCopyPng: document.getElementById('btn-copy-png'),
+            statusBadge: document.getElementById('status-badge')
+        };
+
+        function escapeWifi(val) {
+            return (val || '').replace(/([\\;,:"])/g, '\\$1');
+        }
+
+        function buildPayload() {
+            if (state.activeTab === 'url') {
+                return els.inUrl.value.trim() || 'https://heyabir.bro.bd';
+            }
+            if (state.activeTab === 'whatsapp') {
+                const digits = els.inWaPhone.value.replace(/[^\d]/g, '');
+                const msg = els.inWaMsg.value.trim();
+                const base = `https://wa.me/${digits || '8801700000000'}`;
+                return msg ? `${base}?text=${encodeURIComponent(msg)}` : base;
+            }
+            if (state.activeTab === 'vcard') {
+                const first = els.inVcFirst.value.trim();
+                const last = els.inVcLast.value.trim();
+                const fullName = [first, last].filter(Boolean).join(' ') || 'Contact Name';
+                const lines = [
+                    'BEGIN:VCARD',
+                    'VERSION:3.0',
+                    `N:${last};${first};;;`,
+                    `FN:${fullName}`
+                ];
+                if (els.inVcOrg.value.trim()) lines.push(`ORG:${els.inVcOrg.value.trim()}`);
+                if (els.inVcTitle.value.trim()) lines.push(`TITLE:${els.inVcTitle.value.trim()}`);
+                if (els.inVcPhone.value.trim()) lines.push(`TEL;TYPE=CELL:${els.inVcPhone.value.trim()}`);
+                if (els.inVcEmail.value.trim()) lines.push(`EMAIL:${els.inVcEmail.value.trim()}`);
+                if (els.inVcUrl.value.trim()) lines.push(`URL:${els.inVcUrl.value.trim()}`);
+                if (els.inVcAddr.value.trim()) lines.push(`ADR:;;${els.inVcAddr.value.trim()};;;;`);
+                lines.push('END:VCARD');
+                return lines.join('\n');
+            }
+            if (state.activeTab === 'wifi') {
+                const ssid = escapeWifi(els.inWifiSsid.value.trim() || 'MyWiFi');
+                const enc = els.inWifiEnc.value;
+                const pass = enc === 'nopass' ? '' : escapeWifi(els.inWifiPass.value);
+                const hidden = els.inWifiHidden.checked ? 'true' : 'false';
+                return `WIFI:T:${enc};S:${ssid};P:${pass};H:${hidden};;`;
+            }
+            return els.inText.value.trim() || 'QRForge Static Text';
+        }
+
+        function hexToLuminance(hex) {
+            const clean = hex.replace('#', '');
+            const r = parseInt(clean.slice(0, 2), 16) / 255;
+            const g = parseInt(clean.slice(2, 4), 16) / 255;
+            const b = parseInt(clean.slice(4, 6), 16) / 255;
+            const toLin = c => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+            return 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+        }
+
+        function updateContrastCheck() {
+            if (els.optTransparent.checked) {
+                els.contrastBadge.textContent = 'Transparent BG';
+                els.contrastBadge.className = 'text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded bg-[#383A40] text-[#D9DADC]';
+                els.previewFrame.classList.add('checkerboard');
+                return;
+            }
+            els.previewFrame.classList.remove('checkerboard');
+            const l1 = hexToLuminance(els.optFg.value);
+            const l2 = hexToLuminance(els.optBg.value);
+            const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+
+            if (ratio >= 4.5) {
+                els.contrastBadge.textContent = `High Contrast (${ratio.toFixed(1)}:1)`;
+                els.contrastBadge.className = 'text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded bg-[#FFC93C]/15 text-[#FFC93C]';
+            } else {
+                els.contrastBadge.textContent = `Low Contrast (${ratio.toFixed(1)}:1)`;
+                els.contrastBadge.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300';
+            }
+        }
+
+        function getQrOptions(size) {
+            const payload = buildPayload();
+            const useGrad = els.optUseGrad.checked;
+            const fg = els.optFg.value;
+            const fg2 = els.optFg2.value;
+            const corner = els.optCornerColor.value;
+            const bg = els.optTransparent.checked ? 'transparent' : els.optBg.value;
+
+            const dotsOptions = {
+                type: els.optDotType.value,
+                color: fg
+            };
+
+            if (useGrad) {
+                dotsOptions.gradient = {
+                    type: 'linear',
+                    rotation: Math.PI / 4,
+                    colorStops: [
+                        { offset: 0, color: fg },
+                        { offset: 1, color: fg2 }
+                    ]
+                };
+            }
+
+            return {
+                width: size,
+                height: size,
+                type: 'canvas',
+                margin: Math.round(size * 0.035),
+                data: payload,
+                image: state.logoDataUrl || '',
+                qrOptions: {
+                    errorCorrectionLevel: els.optEcl.value
+                },
+                dotsOptions,
+                cornersSquareOptions: {
+                    type: els.optCornerSq.value,
+                    color: corner
+                },
+                cornersDotOptions: {
+                    type: els.optCornerDot.value,
+                    color: corner
+                },
+                backgroundOptions: {
+                    color: bg
+                },
+                imageOptions: {
+                    hideBackgroundDots: true,
+                    imageSize: Number(els.optLogoSize.value) / 100,
+                    margin: Math.round((Number(els.optLogoMargin.value) / 300) * size),
+                    crossOrigin: 'anonymous'
+                }
+            };
+        }
+
+        function renderQR() {
+            const opts = getQrOptions(300);
+            els.payloadPreview.textContent = opts.data;
+            els.payloadLen.textContent = `${opts.data.length} chars`;
+            els.lblFg.textContent = els.optFg.value.toUpperCase();
+            els.lblFg2.textContent = els.optFg2.value.toUpperCase();
+            els.lblCorner.textContent = els.optCornerColor.value.toUpperCase();
+            els.lblBg.textContent = els.optBg.value.toUpperCase();
+            els.lblLogoSize.textContent = `${els.optLogoSize.value}%`;
+            els.lblLogoMargin.textContent = `${els.optLogoMargin.value}px`;
+
+            updateContrastCheck();
+
+            if (!state.qrInstance) {
+                state.qrInstance = new QRCodeStyling(opts);
+                els.qrMount.innerHTML = '';
+                state.qrInstance.append(els.qrMount);
+            } else {
+                state.qrInstance.update(opts);
+            }
+        }
+
+        function scheduleRender() {
+            clearTimeout(state.debounceTimer);
+            state.debounceTimer = setTimeout(renderQR, 60);
+        }
+
+        function flashStatus(msg) {
+            els.statusBadge.textContent = msg;
+            els.statusBadge.className = 'bg-[#FFC93C] text-[#2B2D31] px-3 py-1.5 rounded-md font-bold';
+            setTimeout(() => {
+                els.statusBadge.textContent = 'Live';
+                els.statusBadge.className = 'bg-[#232529] border border-[#383A40] px-3 py-1.5 rounded-md text-[#FFC93C] font-semibold';
+            }, 1600);
+        }
+
+        async function exportQR(extension) {
+            const exportSize = Number(els.optSize.value) || 1024;
+            const fileName = (els.optFilename.value.trim() || 'qrforge-code').replace(/[^a-zA-Z0-9_-]/g, '-');
+            const opts = getQrOptions(exportSize);
+            if (extension === 'svg') opts.type = 'svg';
+            const exporter = new QRCodeStyling(opts);
+            await exporter.download({ name: fileName, extension });
+            flashStatus(`Exported ${extension.toUpperCase()}`);
+        }
+
+        // Tab Switching
+        els.tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.activeTab = btn.dataset.tab;
+                els.tabBtns.forEach(b => {
+                    const active = b.dataset.tab === state.activeTab;
+                    b.className = active
+                        ? 'tab-btn px-3.5 py-2 rounded-lg bg-[#FFC93C] text-[#2B2D31] text-xs font-bold transition-colors'
+                        : 'tab-btn px-3.5 py-2 rounded-lg bg-[#1E2024] hover:bg-[#383A40] border border-[#383A40] text-[#D9DADC] text-xs font-semibold transition-colors';
+                });
+                els.tabPanels.forEach(p => {
+                    p.classList.toggle('hidden', p.id !== `panel-${state.activeTab}`);
+                });
+                els.optFilename.value = `qrforge-${state.activeTab}`;
+                renderQR();
+            });
+        });
+
+        // Presets
+        els.presetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const p = PRESETS[btn.dataset.preset];
+                if (!p) return;
+                els.optFg.value = p.fg;
+                els.optFg2.value = p.fg2;
+                els.optCornerColor.value = p.corner;
+                els.optBg.value = p.bg;
+                els.optUseGrad.checked = p.grad;
+                els.optTransparent.checked = false;
+                renderQR();
+            });
+        });
+
+        // Logo Upload
+        els.btnUploadLogo.addEventListener('click', () => els.inLogo.click());
+        els.inLogo.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                state.logoDataUrl = reader.result;
+                els.btnRemoveLogo.classList.remove('hidden');
+                els.btnUploadLogo.textContent = `Logo: ${file.name}`;
+                els.optEcl.value = 'H';
+                renderQR();
+            };
+            reader.readAsDataURL(file);
+        });
+
+        els.btnRemoveLogo.addEventListener('click', () => {
+            state.logoDataUrl = '';
+            els.inLogo.value = '';
+            els.btnRemoveLogo.classList.add('hidden');
+            els.btnUploadLogo.textContent = 'Upload Logo (PNG / SVG)';
+            renderQR();
+        });
+
+        // Export Buttons
+        els.btnDlPng.addEventListener('click', () => exportQR('png'));
+        els.btnDlSvg.addEventListener('click', () => exportQR('svg'));
+        els.btnDlWebp.addEventListener('click', () => exportQR('webp'));
+
+        els.btnCopyPng.addEventListener('click', async () => {
+            try {
+                const exportSize = Number(els.optSize.value) || 1024;
+                const exporter = new QRCodeStyling(getQrOptions(exportSize));
+                const blob = await exporter.getRawData('png');
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                flashStatus('Copied PNG');
+            } catch {
+                flashStatus('Copy Blocked');
+            }
+        });
+
+        // Bind live updates to all form inputs
+        document.querySelectorAll('input, textarea, select').forEach(el => {
+            if (el.id === 'in-logo' || el.id === 'opt-size' || el.id === 'opt-filename') return;
+            el.addEventListener('input', scheduleRender);
+            el.addEventListener('change', scheduleRender);
+        });
+
+        // Initial Render
+        renderQR();
+    </script>
+</body>
+</html>
